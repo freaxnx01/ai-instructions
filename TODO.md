@@ -15,7 +15,7 @@ many entries below trace back to a specific Decision.
       `.ai/examples/dotnet/justfile` ships `bump-auto` and `release` (with a
       `release-notes` stub), but `package` and `push-release` are only named in
       `.ai/references/dotnet/justfile-recipes.md`, and `ship-auto` /
-      `release-scope` exist only in BI-ArchiveUploader. Decide which to template
+      `release-scope` exist only in a private consumer repo. Decide which to template
       (at least `push-release` with its rebase-and-move-the-tag guard, which is
       not project-specific) and which stay per-project (`package` body).
 

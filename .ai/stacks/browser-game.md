@@ -246,6 +246,18 @@ Commit and push the branch **before** starting verification, not after. Then a
 run that dies mid-check still leaves the work recoverable instead of taking it
 down with the runner.
 
+### Real GPU only — never a silent software fallback
+
+Run browser tests on the **GPU browser** (`PW_CDP_ENDPOINT`), never a local
+`--use-angle=swiftshader` launch: SwiftShader/llvmpipe draw ~1 fps, tests
+crawl and get padded with waits that hide real bugs. Right after page-ready,
+read the WebGL renderer (and the WebGPU adapter) and **fail fast** on
+SwiftShader/llvmpipe unless `PW_ALLOW_SOFTWARE_GL=1`. GPU browser down: retry
+once, then report — don't fall back. WebGPU needs https or `localhost`; a LAN
+http test origin silently tests only the WebGL2 path.
+
+Full rules: [`gpu-browser-tests.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/gpu-browser-tests.md)
+
 ### Animated cameras: wait for **arrival**, not stillness
 
 The loop clamps each frame (`dt = Math.min(clock.getDelta(), 0.05)`) and a

@@ -25,8 +25,8 @@ artifact.
 | Persistence | `localStorage` |
 | Hosting | GitHub Pages, static, served from repo-root `index.html` |
 | Build | **None required.** A few games use a source→`index.html` bundler ("dc-tool" format) — see Project Structure; there is **no CLI** for it, re-bundling is a manual merge |
-| Versioning | Git tag `vX.Y.Z` (authoritative) + `version.js` display mirror |
-| Changelog | `git-cliff` + `cliff.toml` (base tooling) |
+| Versioning | Git tag `<prefix>X.Y.Z`, cut by the release workflow on every live push; `version.js` mirror |
+| Changelog | Hand-written and bilingual (DE + `- en:`); `git-cliff` read-only |
 | Lint / format | Optional `npx prettier` / `npx eslint`; nothing committed |
 
 ---
@@ -132,33 +132,26 @@ Manual WebRTC, no infrastructure:
 Base SemVer/Conventional-Commits/`git-cliff` rules live in
 `base-instructions.md`. For this stack:
 
-- The **git tag `vX.Y.Z` on `main` is the single source of truth.**
-  `version.js` is a **display mirror**, never a competing source — it is
-  bumped by hand at release time to match the tag, and is rendered as a small
-  `vX.Y.Z` badge somewhere in the UI (menu, footer, or about screen).
+- **Every push to `main` is a release** — `main` *is* the live Pages site. The
+  release workflow cuts the tag `<prefix>X.Y.Z` (truth) on every push with a
+  `feat`/`fix`/`perf`/breaking commit for that game; only
+  `chore`/`docs`/`test`/`ci`/`refactor` → no release.
+- **`release.json` per game folder picks the bump.** `"channel": "beta"` keeps
+  major `0` (feat *and* breaking → minor, fix/perf → patch); `"stable"` is plain
+  SemVer, and flipping to it makes the next release `1.0.0`.
+- **`version.js` is a display mirror** — a small `vX.Y.Z` badge (menu, footer,
+  about), **written at deploy time from the tag; never bump it by hand.** Its
+  committed value is only what local dev shows. It is the *only* mirror: no
+  second version source beside it (no `<meta name="version">`, no extra const).
 
 ```js
-// version.js — ES-module game
-export const VERSION = "1.0.0"; // must equal the latest git tag vX.Y.Z
-
-// version.js — classic-script game (no modules); load BEFORE the game script
-window.GAME_VERSION = "1.0.0";  // must equal the latest git tag vX.Y.Z
+// version.js — one form or the other; deploy rewrites it from the game's tag
+export const VERSION = "1.0.0";  // ES-module game
+window.GAME_VERSION = "1.0.0";   // classic script; load BEFORE the game script
 ```
 
-Release flow:
-
-```bash
-# 1. bump version.js to the new X.Y.Z
-# 2. CHANGELOG: rename [Unreleased] to [X.Y.Z] - YYYY-MM-DD by hand (see Changelog)
-# 3. commit
-git commit -am "chore(release): v1.2.0"
-# 4. tag on main (authoritative)
-git tag v1.2.0
-git push --follow-tags
-```
-
-Do **not** add a second version source (no simultaneous `<meta name="version">`
-tag, JSON file, and a second const). The tag is truth; `version.js` mirrors it.
+Full rules — bump table, membership, schemas, multi-game repos, Pages setup:
+[`release.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/release.md)
 
 ---
 
@@ -170,17 +163,20 @@ what changed *in the game*, not in the repo. Each PR adds its entry under
 `[Unreleased]`, newest first:
 
 ```markdown
-- `2026-10-10 22:32` Press <kbd>U</kbd> to lay a **pontoon bridge** over the Rhine.
+- `2026-12-12 12:30` Mit <kbd>U</kbd> legen die Pontoniere eine **Pontonbrücke** über den Rhein.
+  - en: Press <kbd>U</kbd> and the pontoniers lay a **floating bridge** over the Rhine.
 ```
 
+- **Both languages, same PR**: German main line, indented `- en:` sub-bullet,
+  same bold keywords and `<kbd>` keys in both. Older entries without an `- en:`
+  line stay as they are.
 - **Timestamp every entry** in local time, no UTC copy:
   `TZ=Europe/Zurich date '+%F %H:%M'` (a CI runner's clock is UTC).
 - **Bold 1–3 keywords** per entry. Keys go in `<kbd>`, never bold.
-
-**Never regenerate the file with `git cliff -o CHANGELOG.md`** — it overwrites
-the hand-written prose of every release. Cutting a release is an edit: rename
-`## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and open a fresh `[Unreleased]`
-above it. `git cliff --unreleased` (stdout) stays fine as a source to write from.
+- **Never cut the file by hand**, and **never run `git cliff -o CHANGELOG.md`**
+  (it overwrites the hand-written prose). `[Unreleased]` just keeps growing; the
+  release workflow derives each release from the entries new since the previous
+  tag. `git cliff --unreleased` (stdout) is fine to read.
 
 Full rules: [`changelog.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/changelog.md)
 
@@ -297,35 +293,30 @@ Load it in `index.html`, right where `version.js` loads:
 ```html
 <script src="./version.js"></script>
 <script src="./i18n.js"></script>
+<script src="./release-notes.js"></script>
 ```
+
+`release-notes.js` is copied in verbatim the same way — mark the version badge
+`data-gg-release-notes` and a click opens the recent release notes in `GG_LANG`:
+[`release-notes-js.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/release-notes-js.md)
 
 For a plain-HTML game, `injectToggle()` appends the button into the existing
 `#game-nav` footer itself — no new UI surface to design per game.
 
 **Adding keyboard controls to a game that already has `i18n.js`? Re-copy the
-file.** Copies taken before the `btn.blur()` fix leave the toggle focused after
-a click, so a gameplay key that isn't `preventDefault()`'d — `Enter`, `Space` —
-re-triggers it via the browser's native button-activation-on-keypress and
-silently flips the language back. Harmless while a game is mouse-only, which is
-why an older copy can sit unnoticed for months; it becomes a live bug the moment
-keys are wired up. The symptom looks like a broken language toggle, not a
-keyboard problem, and it took a Playwright session to pin down the first time.
+file.** A copy taken before the `btn.blur()` fix leaves the toggle focused after
+a click, so a gameplay `Enter`/`Space` silently flips the language back — a live
+bug the moment keys are wired up (why, and how it was found: `i18n-js.md`).
 
 ### Framework-managed `#game-nav` (dc-tool / DCLogic games)
 
 Some bundled games (identified by a `data-dc-script` / `type="text/x-dc"`
 marker) mount a full UI framework (React, via the dc-tool runtime) over the
-**entire page**, `#game-nav` included, even when `#game-nav` itself is
-static, hand-written markup rather than part of the game's own
-`class Component` template. That framework periodically recreates
-`#game-nav`'s DOM subtree from its own tracked copy — confirmed with
-Playwright against a real pilot (`game-iron-valhalla`): a button injected by
-`injectToggle()` flickered in and out during the first ~0.5s of settling
-re-renders, then vanished for good and never came back. The same is true for
-a raw `onclick="..."` attribute added to static markup by hand — React
-silently strips it (it expects a function-valued `onClick` prop, not a
-string) rather than erroring loudly, so the failure mode is "button visible,
-does nothing," not a crash.
+**entire page**, `#game-nav` included, and periodically recreate its DOM subtree
+from their own tracked copy: a button injected by `injectToggle()` flickers and
+then vanishes for good (confirmed with Playwright on `game-iron-valhalla`), and
+a hand-added `onclick="..."` attribute is silently stripped — the failure mode is
+"button visible, does nothing", not a crash. Detail: `i18n-js.md`.
 
 For these games, don't rely on `injectToggle()` to create the button. Add it
 as static markup directly in `#game-nav`'s existing HTML, with a **static**
@@ -440,8 +431,7 @@ python3 -m http.server 8000        # then open http://localhost:8000/
 npx prettier --write .
 npx eslint .
 
-# Release (see Versioning) — the CHANGELOG is cut by hand, never generated
-git tag v1.2.0
+# Releases are cut by the workflow on every live push — never tag or bump by hand
 git cliff --unreleased          # read-only: commits since the last tag
 
 # Regenerate hub screenshot (run in the freaxnx01.github.io repo)
@@ -453,11 +443,14 @@ python3 scripts/capture_screenshots.py
 ## Project Scaffold Checklist (browser-game)
 
 - [ ] `index.html` served at repo root
-- [ ] `version.js` with the version constant/global, matching the latest tag
-- [ ] Version badge wired into the UI (menu/footer/about)
-- [ ] `CHANGELOG.md` with `[Unreleased]` section
+- [ ] `version.js` with the version constant/global (deploy rewrites its value)
+- [ ] Version badge in the UI (menu/footer/about), marked
+      `data-gg-release-notes`; `release-notes.js` loaded after `i18n.js`
+- [ ] `CHANGELOG.md` with `[Unreleased]`, entries bilingual (DE + `- en:`)
+- [ ] `release.json` (channel `beta`/`stable`) per game folder, release caller
+      workflow, Pages source "GitHub Actions"
 - [ ] `cliff.toml` for `git-cliff`
-- [ ] `.gitignore` includes `.worktrees/`
+- [ ] `.gitignore` includes `.worktrees/` and `release-notes.json`
 - [ ] `README.md`
 - [ ] `LICENSE`
 - [ ] Hub card added in `freaxnx01.github.io/games/index.html`
@@ -476,7 +469,8 @@ In addition to the base guardrails:
   `node_modules` without asking.
 - Do not introduce a signaling server or a P2P library (PeerJS, Firebase).
 - Keep the game shippable as static files — no server-side runtime.
-- Keep `version.js` equal to the latest git tag; never let it drift.
+- Never bump `version.js` or cut `CHANGELOG.md` by hand — the release workflow
+  does both at deploy time.
 - Never make ad hoc edits directly to a bundled game's generated
   `index.html`/`support.js` — edit the source and re-bundle (see "Bundled game
   (dc-tool)" above for the manual-merge process; there is no CLI). Skipping the

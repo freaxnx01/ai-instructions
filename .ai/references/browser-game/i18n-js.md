@@ -90,3 +90,32 @@ when adding keyboard controls).
   }
 })();
 ```
+
+## Framework-managed `#game-nav` — why the listener is delegated
+
+Some bundled games (identified by a `data-dc-script` / `type="text/x-dc"`
+marker) mount a full UI framework (React, via the dc-tool runtime) over the
+**entire page**, `#game-nav` included, even when `#game-nav` itself is static,
+hand-written markup rather than part of the game's own `class Component`
+template. That framework periodically recreates `#game-nav`'s DOM subtree from
+its own tracked copy — confirmed with Playwright against a real pilot
+(`game-iron-valhalla`): a button injected by `injectToggle()` flickered in and
+out during the first ~0.5s of settling re-renders, then vanished for good and
+never came back. The same is true for a raw `onclick="..."` attribute added to
+static markup by hand — React silently strips it (it expects a function-valued
+`onClick` prop, not a string) rather than erroring loudly, so the failure mode
+is "button visible, does nothing," not a crash. The overlay carries the rule
+that follows from this: add the button as static markup with a static "EN/DE"
+label and let the delegated listener above pick it up. `release-notes.js` relies
+on the same pattern for the version badge.
+
+## Re-copy the file when a game gains keyboard controls
+
+Copies taken before the `btn.blur()` fix above leave the toggle focused after a
+click, so a gameplay key that isn't `preventDefault()`'d — `Enter`, `Space` —
+re-triggers it via the browser's native button-activation-on-keypress and
+silently flips the language back. Harmless while a game is mouse-only, which is
+why an older copy can sit unnoticed for months; it becomes a live bug the moment
+keys are wired up. The symptom looks like a broken language toggle, not a
+keyboard problem, and it took a Playwright session to pin down the first time
+(`game-nibbles`).

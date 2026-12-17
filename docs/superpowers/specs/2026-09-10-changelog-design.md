@@ -60,7 +60,7 @@ Measured 2026-09-10 at `e7dbd26`:
 | --- | --- | --- |
 | D1 | Audience is **consumers deciding when to re-sync** | Chosen over "repo history for me" — it is the only question this repo is asked from outside. |
 | D2 | **Date sections, no tags** (`## 2026-09-10`) | Consumers already have an anchor (see D3). Tagging would add a release ritual the repo does not have. |
-| D3 | Consumers anchor on **their own sync-commit history** | Verified against a real consumer, `BI-ArchiveUploader`: it keeps `.ai/base-instructions.md` and `.ai/stacks/`, and its 7 sync commits are dated — the newest is `docs(ai): sync agent instructions to ai-instructions d5dfd54`, recording the upstream SHA. |
+| D3 | Consumers anchor on **their own sync-commit history** | Verified against a real (private) consumer repo: it keeps `.ai/base-instructions.md` and `.ai/stacks/`, and its 7 sync commits are dated — the newest is `docs(ai): sync agent instructions to ai-instructions d5dfd54`, recording the upstream SHA. |
 | D4 | Group by **consumer impact**, not commit type | `docs(base)` is a *feature* to a consumer. Keep a Changelog's Added/Fixed/Changed axis answers a question nobody asks here. |
 | D5 | Generate with `git-cliff` + `cliff.toml` | Reproducible, already installed, and the config is the place the D4 mapping lives. |
 | D6 | **Backfill conventional history only** | 60 commits back to 2026-03-11; the 17 non-conventional ones predate the convention and are mostly workflow-doc scaffolding, not overlay content. |

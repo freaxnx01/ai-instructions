@@ -20,7 +20,8 @@
 ```bash
 # SCRUB CHECK — must print "CLEAN" (case-insensitive, whole tree of new files)
 scrub() {
-  if grep -rniE 'finnova|bossinfo|pmcinformatik|\bpmc\b|Pmc\.|archiverestapi|\bDMS\b|\bHyp\b|HypArchive|FreeImage|dev\.azure\.com/bossinfo|\.snk|1\.2\.3' \
+  # Term list is kept out of this public repo; export SCRUB_TERMS (an ERE) from private notes.
+  if grep -rniE "${SCRUB_TERMS:?SCRUB_TERMS must be set}" \
        .ai/stacks/dotnet-fx48-legacy.md .ai/references/dotnet-fx48-legacy/ 2>/dev/null; then
     echo "SCRUB FAIL — business identifier found above"; return 1
   else echo "CLEAN"; fi

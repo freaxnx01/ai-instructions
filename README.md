@@ -104,11 +104,19 @@ in that overlay. `scripts/check-rules.sh` enforces all of this and the `build-st
 workflow runs it, so a typo'd stack folder or a missing glob fails the PR rather than
 quietly never being installed.
 
-The three rules shipped so far are **copies**: their content is still present in the base
-`## Scripting` section and the ci `## Bash Conventions` / `## GitHub Actions Conventions`
-sections. The duplication is deliberate and temporary — the source sections become pointers
-only once the sync skill can install rules, so no consumer loses the content by re-syncing
-in between.
+The rules are now the **only** copy of their guidance. The base `## Scripting` section and
+the ci `## Bash Conventions` / `## GitHub Actions Conventions` sections keep their headings
+but carry a single pointer line naming the triggering globs and both install paths:
+
+```markdown
+## Bash Conventions
+
+Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md`
+(Copilot: `.github/instructions/bash-conventions.instructions.md`).
+```
+
+This needs **`sync-ai-instructions` 0.5.0 or later**, which installs the rule files. An
+older sync copies the pointer but not the rule it names, which loses the guidance.
 
 The **polyglot lint standard** (a single `pre-commit` gate covering YAML, shell,
 Markdown, JSON, Dockerfiles and Python) is documented in

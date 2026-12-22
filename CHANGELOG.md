@@ -40,10 +40,21 @@ overlays rather than inlined, so changes there reach you without a re-sync.
   `ci/bash-conventions` (`**/*.sh`) and `ci/github-actions` (`.github/workflows/**`,
   `.github/actions/**`).
 
-**No re-sync needed yet.** The rules are copies: the same content is still in the base
-`## Scripting` section and the ci `## Bash Conventions` / `## GitHub Actions Conventions`
-sections, which are unchanged. Those sections become pointers in a later change, once the
-sync skill can install rules — so nothing is lost by re-syncing before then.
+### Changed
+
+- **base** — `## Scripting` keeps its heading but its body now points at the
+  `powershell-5.1` rule instead of inlining the PowerShell 5.1 rules.
+- **ci** — `## Bash Conventions` and `## GitHub Actions Conventions` likewise point at the
+  `bash-conventions` and `github-actions` rules.
+
+  Each pointer names the globs that trigger the rule and both install paths
+  (`.claude/rules/<name>.md`, `.github/instructions/<name>.instructions.md`). No guidance
+  was reworded — the bodies moved verbatim to `.ai/rules/` in the change above. The
+  assembled `CLAUDE.md` drops 898 bytes for every stack and 3 862 bytes for `ci`.
+
+**Re-sync needs `sync-ai-instructions` 0.5.0 or later.** The three sections are now
+pointers, so an older sync copies the pointer without installing the rule it names and the
+guidance goes missing. Upgrade the plugin first, then re-run `/sync-ai-instructions`.
 
 ## 2026-11-19
 

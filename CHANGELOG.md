@@ -34,8 +34,11 @@ overlays rather than inlined, so changes there reach you without a re-sync.
   because unscoped guidance belongs in base or the overlay. See
   [Path-scoped rules](README.md#path-scoped-rules-airules).
 - **`scripts/check-rules.sh`** — validates the contract above (plus: a stack folder must
-  name a real overlay, and no base rule name may be repeated by a stack). Run by the
-  `build-stacks-drift` workflow, with fixture tests in `tests/run-check-rules-tests.sh`.
+  name a real overlay, and no base rule name may be repeated by a stack). It also
+  cross-checks every pointer line in base and the published overlays against the rule it
+  names — the rule must exist, and the pointer's globs and both install paths must match
+  its frontmatter — so a rule whose globs change without its pointer fails the PR. Run by
+  the `build-stacks-drift` workflow, with fixture tests in `tests/run-check-rules-tests.sh`.
 - **Three pilot rules** — `base/powershell-5.1` (`**/*.ps1`, `**/*.psm1`),
   `ci/bash-conventions` (`**/*.sh`) and `ci/github-actions` (`.github/workflows/**`,
   `.github/actions/**`).
@@ -43,18 +46,34 @@ overlays rather than inlined, so changes there reach you without a re-sync.
 ### Changed
 
 - **base** — `## Scripting` keeps its heading but its body now points at the
-  `powershell-5.1` rule instead of inlining the PowerShell 5.1 rules.
+  `powershell-5.1` rule instead of inlining the PowerShell 5.1 rules. The section keeps its
+  `Full rules:` link to
+  [`.ai/references/base/powershell-5.1.md`](.ai/references/base/powershell-5.1.md), so the
+  full text stays one click away even where the rule file is not installed.
 - **ci** — `## Bash Conventions` and `## GitHub Actions Conventions` likewise point at the
-  `bash-conventions` and `github-actions` rules.
+  `bash-conventions` and `github-actions` rules. The hard GitHub Actions guardrails
+  (full-SHA pinning, `contents: read` plus per-job escalation, no self-hosted runners on
+  public repos) stay inline in the overlay's security, never-do and review-checklist
+  sections — only the `## GitHub Actions Conventions` body moved.
 
   Each pointer names the globs that trigger the rule and both install paths
   (`.claude/rules/<name>.md`, `.github/instructions/<name>.instructions.md`). No guidance
   was reworded — the bodies moved verbatim to `.ai/rules/` in the change above. The
-  assembled `CLAUDE.md` drops 898 bytes for every stack and 3 862 bytes for `ci`.
+  assembled `CLAUDE.md` drops 769 bytes for every stack and 3 733 bytes for `ci`.
 
-**Re-sync needs `sync-ai-instructions` 0.5.0 or later.** The three sections are now
-pointers, so an older sync copies the pointer without installing the rule it names and the
-guidance goes missing. Upgrade the plugin first, then re-run `/sync-ai-instructions`.
+**Do not re-sync for this yet — `sync-ai-instructions` 0.5.0 is not released.** The
+published plugin is 0.4.0; rule installation is still open as
+[freaxnx01/agent-skills#15](https://github.com/freaxnx01/agent-skills/pull/15). Until it
+ships, a re-sync writes the three pointer lines without installing the rule files they
+name, so that guidance reaches no agent — the PowerShell reference link above and the ci
+overlay's retained guardrails are all that survive. Check the published version with
+
+```bash
+gh api repos/freaxnx01/agent-skills/contents/plugins/sync-ai-instructions/.claude-plugin/plugin.json \
+  --jq .content | base64 -d | jq -r .version
+```
+
+then upgrade the plugin before re-running `/sync-ai-instructions`.
 
 ## 2026-11-19
 

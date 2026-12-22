@@ -264,6 +264,8 @@ Concrete CI configuration (GitHub Actions YAML, commands, package scanners) live
 
 Auto-loaded for `**/*.ps1`, `**/*.psm1` — see `.claude/rules/powershell-5.1.md` (Copilot: `.github/instructions/powershell-5.1.instructions.md`).
 
+Full rules: [`powershell-5.1.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/base/powershell-5.1.md)
+
 ---
 
 ## Documentation Structure

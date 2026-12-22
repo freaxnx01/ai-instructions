@@ -11,6 +11,11 @@
 # invalid by construction: unscoped content belongs in base-instructions.md or
 # in the overlay, not here.
 #
+# A section in base or an overlay that handed its body to a rule keeps its
+# heading and carries a pointer line naming the rule and the globs that trigger
+# it. Those globs are a hand-written copy of the rule's frontmatter, so they are
+# cross-checked here too — see "Pointer consistency" below.
+#
 # Line endings are normalised before parsing, so a rule authored on Windows is
 # judged on its content rather than on its \r bytes.
 #
@@ -62,8 +67,33 @@ fail() {
     violations=$((violations + 1))
 }
 
+# extract_spans <delimiter> <text>
+#
+# Echo the content of every <delimiter>…<delimiter> span in <text>, in order,
+# each followed by a '|'. Used to canonicalise both a frontmatter glob list
+# (delimiter: `"`) and a pointer line's code spans (delimiter: '`') into the
+# same comparable string.
+extract_spans() {
+    local delim="$1" rest="$2" out=""
+    while [[ "$rest" == *"$delim"*"$delim"* ]]; do
+        rest="${rest#*"$delim"}"
+        out+="${rest%%"$delim"*}|"
+        rest="${rest#*"$delim"}"
+    done
+    printf '%s' "$out"
+}
+
+# Render a canonicalised glob string for humans: "a|b|" -> "a, b".
+format_globs() {
+    local globs="${1%|}"
+    printf '%s' "${globs//|/, }"
+}
+
 # Names already seen, keyed by name, valued by the folder that claimed it.
 declare -A base_names=()
+
+# Canonicalised globs of every rule that validated, keyed by "<folder>/<name>".
+declare -A rule_globs=()
 
 mapfile -t rule_files < <(find "$RULES_DIR" -type f -name '*.md' | sort)
 
@@ -151,12 +181,96 @@ for pass in base stack; do
 
         [[ "$ok" -eq 1 ]] || continue
 
+        rule_globs["$folder/$name"]="$(extract_spans '"' "$globs")"
+
         if [[ "$folder" == base ]]; then
             base_names["$name"]="$rel"
         elif [[ -n "${base_names[$name]:-}" ]]; then
             fail "$rel" "duplicate rule name '$name' — already defined by ${base_names[$name]}"
         fi
     done
+done
+
+# --- Pointer consistency ----------------------------------------------------
+#
+# A section whose body moved into a rule keeps its heading and carries
+#
+#   Auto-loaded for `<glob>`, `<glob>` — see `.claude/rules/<name>.md` (Copilot: `.github/instructions/<name>.instructions.md`).
+#
+# The globs there are typed by hand, so editing a rule's frontmatter later would
+# otherwise leave the pointer quoting globs the rule no longer has — and a
+# renamed rule would leave the pointer naming a file sync never installs.
+# Neither fails anything today, hence this check.
+#
+# Pointers are optional: a rule that was never an inline section needs none, and
+# requiring one would spend assembled-CLAUDE.md bytes on every new rule, which is
+# the cost the rule tier exists to avoid. A pointer that *is* present must name a
+# real rule and quote that rule's current globs.
+#
+# Only base and the published flat overlays are scanned. A pointer authored in
+# `_partials/` or `_layers/` reaches consumers through the generated
+# `.ai/stacks/dotnet-*.md`, which is scanned — so it is still covered, but the
+# diagnostic names the generated file, and the fix belongs in the source.
+
+# shellcheck disable=SC2016  # the backticks are Markdown code-span delimiters, not a subshell
+POINTER_RE='`\.claude/rules/([A-Za-z0-9._-]+)\.md`'
+
+mapfile -t pointer_files < <(
+    printf '%s\n' "$ROOT/.ai/base-instructions.md"
+    find "$ROOT/.ai/stacks" -maxdepth 1 -type f -name '*.md' 2>/dev/null | sort
+)
+
+for file in "${pointer_files[@]:-}"; do
+    [[ -f "$file" ]] || continue
+
+    rel="${file#"$ROOT"/}"
+    if [[ "$rel" == ".ai/base-instructions.md" ]]; then
+        scope=base
+    else
+        scope="$(basename "$file" .md)"
+    fi
+
+    lineno=0
+    while IFS= read -r line; do
+        lineno=$((lineno + 1))
+
+        [[ "$line" =~ $POINTER_RE ]] || continue
+        name="${BASH_REMATCH[1]}"
+        where="$rel:$lineno"
+
+        # An overlay may point at one of its own rules or at a base rule, since
+        # base rules load for every stack. base points only at base rules.
+        target=""
+        for folder in "$scope" base; do
+            if [[ -n "${rule_globs[$folder/$name]:-}" ]]; then
+                target="$folder/$name"
+                break
+            fi
+        done
+
+        if [[ -z "$target" ]]; then
+            fail "$where" "pointer names '.claude/rules/$name.md', but no valid rule exists at .ai/rules/$scope/$name.md or .ai/rules/base/$name.md"
+            continue
+        fi
+
+        copilot="\`.github/instructions/$name.instructions.md\`"
+        if [[ "$line" != *"$copilot"* ]]; then
+            fail "$where" "pointer for '$name' does not name its Copilot install path $copilot"
+        fi
+
+        if [[ "$line" != *"— see "* ]]; then
+            fail "$where" "pointer for '$name' is not in the canonical 'Auto-loaded for <globs> — see <path>' form"
+            continue
+        fi
+
+        # The globs are the code spans in front of the ' — see ' separator.
+        want="${rule_globs[$target]}"
+        got="$(extract_spans '`' "${line%%— see*}")"
+
+        if [[ "$got" != "$want" ]]; then
+            fail "$where" "pointer globs ($(format_globs "$got")) do not match .ai/rules/$target.md globs ($(format_globs "$want"))"
+        fi
+    done < <(tr -d '\r' < "$file")
 done
 
 if [[ "$violations" -gt 0 ]]; then

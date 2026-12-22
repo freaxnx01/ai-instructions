@@ -105,6 +105,19 @@ assert_case pointer-unknown-rule 1 '.ai/base-instructions.md:5' '.claude/rules/r
 # path means Copilot never applies the rule.
 assert_case pointer-copilot-path 1 '.ai/base-instructions.md:5' 'Copilot install path'
 
+# A pointer that names a rule but drops the ' — see ' separator: the globs can
+# no longer be located, so the line is rejected rather than parsed loosely.
+assert_case pointer-no-separator 1 '.ai/base-instructions.md:5' 'canonical'
+
+# The one cross-folder allowance: base rules load for every stack, so an overlay
+# may point at a base rule. No shipped overlay does this today.
+assert_case pointer-base-fallback 0
+
+# The hand-maintained Option B renderings under .ai/examples/<stack>/ carry
+# their own copy of every pointer, and are scanned like the overlays — a glob
+# that drifted in only those copies still fails.
+assert_case pointer-example-drift 1 '.ai/examples/ci/CLAUDE.md:5' 'pointer globs' '**/*.psm1'
+
 # A root that does not exist is a usage error, not a validation failure.
 assert_case does-not-exist 2
 

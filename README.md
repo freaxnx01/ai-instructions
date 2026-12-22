@@ -106,15 +106,24 @@ quietly never being installed.
 
 The three shipped rules are now the only copy of **those three section bodies**. The base
 `## Scripting` section and the ci `## Bash Conventions` / `## GitHub Actions Conventions`
-sections keep their headings but carry a single pointer line naming the triggering globs
-and both install paths:
+sections keep their headings but carry a pointer line naming the triggering globs and both
+install paths, followed by a `Full rules:` link to the rule itself:
 
 ```markdown
 ## Bash Conventions
 
-Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md`
-(Copilot: `.github/instructions/bash-conventions.instructions.md`).
+Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md` (Copilot: `.github/instructions/bash-conventions.instructions.md`).
+
+Full rules: [`bash-conventions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/bash-conventions.md)
 ```
+
+The pointer must be **one physical line** — the validator matches per line, so wrapping it
+before the `(Copilot: …)` part fails with "does not name its Copilot install path".
+
+The `Full rules:` link is what keeps the content reachable when the rule file itself is
+not installed: an agent that has no `.claude/rules/bash-conventions.md` can still follow
+one link to the guidance. Base points at its
+[`references/base/`](.ai/references/base/) copy, the ci sections at the raw rule files.
 
 That is narrower than "the rules are the only copy of their guidance": the
 `shell-scripts` overlay still carries its own `## Bash Conventions` and
@@ -132,7 +141,8 @@ wrong scope.
 plugin is 0.4.0 and rule installation is still open as
 [freaxnx01/agent-skills#15](https://github.com/freaxnx01/agent-skills/pull/15). Until it
 ships, a re-sync copies the pointer lines without installing the rule files they name, so
-the three sections' guidance reaches no agent. Check before re-syncing:
+the three sections' guidance is only reachable through each pointer's `Full rules:` link
+rather than auto-loaded. Check before re-syncing:
 
 ```bash
 gh api repos/freaxnx01/agent-skills/contents/plugins/sync-ai-instructions/.claude-plugin/plugin.json \

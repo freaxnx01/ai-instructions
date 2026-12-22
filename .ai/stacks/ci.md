@@ -53,11 +53,15 @@ A repo using this stack ships either reusable workflows, composite actions, or b
 
 Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md` (Copilot: `.github/instructions/bash-conventions.instructions.md`).
 
+Full rules: [`bash-conventions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/bash-conventions.md)
+
 ---
 
 ## GitHub Actions Conventions
 
 Auto-loaded for `.github/workflows/**`, `.github/actions/**` — see `.claude/rules/github-actions.md` (Copilot: `.github/instructions/github-actions.instructions.md`).
+
+Full rules: [`github-actions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/github-actions.md)
 
 ---
 

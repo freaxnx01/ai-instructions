@@ -207,28 +207,49 @@ done
 # the cost the rule tier exists to avoid. A pointer that *is* present must name a
 # real rule and quote that rule's current globs.
 #
-# Only base and the published flat overlays are scanned. A pointer authored in
+# Scanned: base, the published flat overlays, and the hand-maintained Option B
+# renderings under `.ai/examples/<stack>/`. The renderings carry their own copy
+# of every pointer, so leaving them out would let a rule's globs drift away from
+# three consumer-facing files with nothing flagging it. A pointer authored in
 # `_partials/` or `_layers/` reaches consumers through the generated
 # `.ai/stacks/dotnet-*.md`, which is scanned — so it is still covered, but the
 # diagnostic names the generated file, and the fix belongs in the source.
+#
+# An example's scope is its folder name, so `.ai/examples/dotnet-blazor/*.md`
+# resolves pointers against `.ai/rules/dotnet-blazor/` then `.ai/rules/base/`,
+# exactly as the `dotnet-blazor` overlay does.
 
 # shellcheck disable=SC2016  # the backticks are Markdown code-span delimiters, not a subshell
 POINTER_RE='`\.claude/rules/([A-Za-z0-9._-]+)\.md`'
 
+# scan_dir <dir> <depth-args...>
+#
+# List the Markdown files <dir> holds at the given depth, sorted. An absent
+# directory yields nothing and is not an error — under `pipefail` a failing
+# `find` would otherwise abort the whole collecting subshell, silently dropping
+# every later directory from the scan set.
+scan_dir() {
+    local dir="$1"
+    shift
+    [[ -d "$dir" ]] || return 0
+    find "$dir" "$@" -type f -name '*.md' | sort
+}
+
 mapfile -t pointer_files < <(
     printf '%s\n' "$ROOT/.ai/base-instructions.md"
-    find "$ROOT/.ai/stacks" -maxdepth 1 -type f -name '*.md' 2>/dev/null | sort
+    scan_dir "$ROOT/.ai/stacks" -maxdepth 1
+    scan_dir "$ROOT/.ai/examples" -mindepth 2 -maxdepth 2
 )
 
 for file in "${pointer_files[@]:-}"; do
     [[ -f "$file" ]] || continue
 
     rel="${file#"$ROOT"/}"
-    if [[ "$rel" == ".ai/base-instructions.md" ]]; then
-        scope=base
-    else
-        scope="$(basename "$file" .md)"
-    fi
+    case "$rel" in
+        .ai/base-instructions.md) scope=base ;;
+        .ai/examples/*)           scope="$(basename "$(dirname "$file")")" ;;
+        *)                        scope="$(basename "$file" .md)" ;;
+    esac
 
     lineno=0
     while IFS= read -r line; do

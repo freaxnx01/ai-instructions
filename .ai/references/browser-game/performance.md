@@ -31,6 +31,12 @@ Do this **before** optimising: it takes minutes and shows the ceiling.
   reading after hiding something is often wrong (new pipelines are compiled), and
   a shared test machine swings by a factor of two. **[measured]** rhyflitzer
   Zürich PoC, 2026-12-30: the same scene read 76 to 149 ms in one session.
+- **Wait until the world has finished loading.** **[measured]** Zürich PoC,
+  2026-12-30: 45 s after start the page was still building tiles, about 19 of
+  54 ms per frame. That hid the real costs and led to a wrong ceiling. Poll the
+  loader's queue until it is empty; after that, readings repeated within 1–2 ms.
+  Then measure loading and drawing separately.
+- Mind the display's cap: 16.6 ms means "at most", not the true cost.
 - Report milliseconds per frame, not only fps: milliseconds can be subtracted.
 - Software rendering (SwiftShader) says nothing about fps. Draw calls, triangles,
   bytes and stage times are still valid there. See
@@ -43,23 +49,22 @@ three.js, whatever it draws. Loaded or generated geometry makes no difference to
 the frame rate.
 
 - **Many small meshes brake the CPU.** **[measured]** Zürich PoC, 2026-12-30,
-  1600×900: 760–870 draw calls and 2.7 M triangles gave 11–13 fps, at half the
-  width and height still 12–13 fps, with the main thread about 97 % busy. In a
-  second session the frame took 61 ms, and 21 ms with all objects hidden: two
-  thirds of the time went into the objects.
-- **Look for (tiles × materials).** **[measured]** there: 24 tiles with up to 19
-  wall materials each made about 450 wall meshes. Hiding them saved 12 of 61 ms.
-  No single kind was the culprit, so batching only one of them is not enough.
+  1600×900, world loaded, about 2200 tile meshes: 37 ms per frame (27 fps), and
+  16.6 ms or less (the display's cap) with all objects hidden. A quarter of the
+  pixels changed nothing.
+- **There may be no single culprit.** **[measured]** there, saved by hiding one
+  kind: houses 6.5 ms, shadows 5, far city 4.6, lamps, signals and fountains 4,
+  roads and rails 4, trees 3. Look for (tiles × materials): 24 tiles with up to
+  19 wall materials each made about 450 wall meshes.
 - **Ways to get fewer calls:**
   - `InstancedMesh` for one geometry in many places.
   - `BatchedMesh` for different geometries with one material. **[seen]** used for
     nearly everything: about 130 calls and 0.8 M triangles per frame in a whole
-    city, 42 fps on the test machine where our page had 12 (different places, so
-    only a rough comparison).
+    city, about 42 fps on the test machine (ours: 27; different places, so only a
+    rough comparison).
   - One material with an atlas or a kind number per vertex instead of many
     materials. **[seen]**
-  - WebGPU render bundles (`BundleGroup` in three.js) for everything that stands
-    still. **[idea]**
+  - Not `BundleGroup`, see *Dead ends*.
 - **Don't batch across the whole world:** a batch that reaches behind the camera
   is drawn as a whole unless it culls its parts. **[idea]**
 - **Simplify with distance.** **[seen]** Trees are meshes up to 70–190 m, then
@@ -69,7 +74,7 @@ the frame rate.
   one for what stands still, redrawn only when out of date, plus the moving things
   on a copy of it every frame.
 - **Static objects need no matrix updates** (`matrixAutoUpdate = false`).
-  **[measured]** Zürich PoC: 61 → 57 ms, within the noise. Cheap, but no rescue.
+  **[measured]** Zürich PoC: 37.3 → 36.4 ms. Cheap, but no rescue.
 
 ## 3. Loading
 
@@ -90,6 +95,9 @@ the frame rate.
   (generators that yield after a few milliseconds). Both our PoC and the other
   game do. The far view comes from small overview files that are there first.
   **[seen]**
+- **Building tiles on the main thread costs frame rate for as long as it runs.**
+  **[measured]** Zürich PoC: about 19 ms per frame, for a minute after the start.
+  Candidates: a worker, or geometry baked in the build step. **[idea]**
 - **Generate textures, sounds and simple models in the browser** to save download.
   **[seen]** A whole city started with about 30 MB, of which 19 MB map data. It
   saves bytes, **not** frame time.
@@ -123,8 +131,12 @@ the frame rate.
 ## 6. Dead ends
 
 - **Switching from WebGPU to WebGL 2 for speed.** **[measured]** Zürich PoC,
-  2026-12-30: 12–13 fps and 11–12 fps on the same spot. The API was not the brake,
+  2026-12-30: 12–13 fps and 11–12 fps on the same spot (while loading). The API was not the brake,
   the number of objects was.
+- **`BundleGroup` (WebGPU render bundles) around whole tiles**, three.js r187.
+  **[measured]** Zürich PoC, 2026-12-30: 37 → 55 ms, although the draw calls it
+  counts fell from over 700 to 174. three.js still checks every object in a bundle
+  each frame, and a bundle can't cull its parts. Merge geometry instead.
 - **Lowering the resolution when the CPU is the brake.** **[measured]** no gain,
   see section 2.
 - **Replacing model files with generated geometry for frame rate.** It saves

@@ -65,6 +65,12 @@ the frame rate.
   - One material with an atlas or a kind number per vertex instead of many
     materials. **[seen]**
   - Not `BundleGroup`, see *Dead ends*.
+- **Really merging pays.** **[measured]** Zürich PoC, 2026-12-30: one wall mesh
+  per tile instead of up to 19 (what differed became a number per vertex), far
+  tiles in blocks of 3 × 3, and one visibility test per tile instead of one per
+  mesh: 21 to 38 % less time per frame, at three places in two series.
+- **Mind the limit of 8 vertex buffers** in WebGPU: interleave attributes before
+  merging, or the pipeline fails and the mesh is silently missing.
 - **Don't batch across the whole world:** a batch that reaches behind the camera
   is drawn as a whole unless it culls its parts. **[idea]**
 - **Simplify with distance.** **[seen]** Trees are meshes up to 70–190 m, then
@@ -97,7 +103,13 @@ the frame rate.
   **[seen]**
 - **Building tiles on the main thread costs frame rate for as long as it runs.**
   **[measured]** Zürich PoC: about 19 ms per frame, for a minute after the start.
-  Candidates: a worker, or geometry baked in the build step. **[idea]**
+- **Find the hitches first, then think about a worker.** **[measured]** there: a
+  CPU profile per long step showed needless work (every tile walked all 617,000
+  points of the city; a ring was cut again for every cell). Sorting by place and
+  finer steps cut the steps over 25 ms by 94 to 97 % and the build time by about
+  40 %, with byte-identical geometry. A worker for one of about a dozen stages
+  then gained only 11 % loading time: frames get shorter only once nearly all
+  stages have moved.
 - **Generate textures, sounds and simple models in the browser** to save download.
   **[seen]** A whole city started with about 30 MB, of which 19 MB map data. It
   saves bytes, **not** frame time.

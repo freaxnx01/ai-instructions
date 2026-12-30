@@ -104,9 +104,9 @@ re-bundle as part of the same change, not a follow-up.
   a backgrounded tab.
 - Sample input into a plain state object (keys/pointer down-state); never
   mutate simulation state directly from an event handler.
-- When P2P lockstep is used (see below), the simulation step must be
-  **deterministic** — same inputs in the same order produce the same state on
-  both peers.
+- With P2P lockstep, the simulation step must be **deterministic** — same
+  inputs in the same order, same state on both peers.
+- [Performance notes](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/performance.md): read, extend
 
 ---
 

@@ -107,6 +107,7 @@ re-bundle as part of the same change, not a follow-up.
 - When P2P lockstep is used (see below), the simulation step must be
   **deterministic** — same inputs in the same order produce the same state on
   both peers.
+- Performance work: read and extend [`performance.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/references/browser-game/performance.md)
 
 ---
 

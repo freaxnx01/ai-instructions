@@ -104,11 +104,50 @@ in that overlay. `scripts/check-rules.sh` enforces all of this and the `build-st
 workflow runs it, so a typo'd stack folder or a missing glob fails the PR rather than
 quietly never being installed.
 
-The three rules shipped so far are **copies**: their content is still present in the base
+The three shipped rules are now the only copy of **those three section bodies**. The base
 `## Scripting` section and the ci `## Bash Conventions` / `## GitHub Actions Conventions`
-sections. The duplication is deliberate and temporary — the source sections become pointers
-only once the sync skill can install rules, so no consumer loses the content by re-syncing
-in between.
+sections keep their headings but carry a pointer line naming the triggering globs and both
+install paths, followed by a `Full rules:` link to the rule itself:
+
+```markdown
+## Bash Conventions
+
+Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md` (Copilot: `.github/instructions/bash-conventions.instructions.md`).
+
+Full rules: [`bash-conventions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/bash-conventions.md)
+```
+
+The pointer must be **one physical line** — the validator matches per line, so wrapping it
+before the `(Copilot: …)` part fails with "does not name its Copilot install path".
+
+The `Full rules:` link is what keeps the content reachable when the rule file itself is
+not installed: an agent that has no `.claude/rules/bash-conventions.md` can still follow
+one link to the guidance. Base points at its
+[`references/base/`](.ai/references/base/) copy, the ci sections at the raw rule files.
+
+That is narrower than "the rules are the only copy of their guidance": the
+`shell-scripts` overlay still carries its own `## Bash Conventions` and
+`## PowerShell Conventions` sections covering the same ground in its own words, and the ci
+overlay keeps the hard GitHub Actions guardrails (full-SHA pinning, `contents: read` plus
+per-job escalation, no self-hosted runners on public repos) inline in its security,
+never-do and review-checklist sections. Only the three section bodies moved.
+
+`scripts/check-rules.sh` also cross-checks each pointer against the rule it names — same
+globs, both install paths, rule actually present — so editing a rule's frontmatter without
+updating its pointer fails the PR instead of silently leaving the pointer advertising the
+wrong scope.
+
+**Pointers need `sync-ai-instructions` 0.5.0, which is not released yet** — the published
+plugin is 0.4.0 and rule installation is still open as
+[freaxnx01/agent-skills#15](https://github.com/freaxnx01/agent-skills/pull/15). Until it
+ships, a re-sync copies the pointer lines without installing the rule files they name, so
+the three sections' guidance is only reachable through each pointer's `Full rules:` link
+rather than auto-loaded. Check before re-syncing:
+
+```bash
+gh api repos/freaxnx01/agent-skills/contents/plugins/sync-ai-instructions/.claude-plugin/plugin.json \
+  --jq .content | base64 -d | jq -r .version
+```
 
 The **polyglot lint standard** (a single `pre-commit` gate covering YAML, shell,
 Markdown, JSON, Dockerfiles and Python) is documented in
@@ -161,6 +200,8 @@ Idempotent: safe to run for first-time setup **or** to refresh an already-initia
 ### Option B — copy the template (.NET Blazor only)
 
 `.ai/examples/dotnet-blazor/` holds the pre-assembled rendering for a .NET Blazor project — `CLAUDE.md`, `copilot-instructions.md`, and `SKILL.md`. If you want that stack, copy those files into your project root (`copilot-instructions.md` → `.github/copilot-instructions.md`), fill in the TODO markers in `CLAUDE.md` (project name, purpose), and you're done.
+
+Option B has no installer, so the [path-scoped rules](#path-scoped-rules-airules) the `## Scripting` pointer names are not placed for you. For `dotnet-blazor` that is the one base rule: copy `.ai/rules/base/powershell-5.1.md` to `.claude/rules/powershell-5.1.md` (renaming its `globs:` key to a `paths:` list) and to `.github/instructions/powershell-5.1.instructions.md` (as `applyTo: "**/*.ps1,**/*.psm1"`). Skip it and the pointer's `Full rules:` link is all an agent has to go on.
 
 > These are a **sample output**, not this repo's own context. The repo root `CLAUDE.md` and `.github/copilot-instructions.md` describe how to work on the instruction sources themselves. Prefer Option A (`/sync-ai-instructions`) — it always fetches the current `main` rendering, whereas these files are only as fresh as the last regeneration.
 

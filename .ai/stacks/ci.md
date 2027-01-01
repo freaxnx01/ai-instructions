@@ -51,91 +51,17 @@ A repo using this stack ships either reusable workflows, composite actions, or b
 
 ## Bash Conventions
 
-Every script starts with the same prelude:
+Auto-loaded for `**/*.sh` — see `.claude/rules/bash-conventions.md` (Copilot: `.github/instructions/bash-conventions.instructions.md`).
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-IFS=$'\n\t'
-```
-
-- `set -e` — fail on any command error
-- `set -u` — fail on unset variables
-- `set -o pipefail` — fail when any command in a pipeline errors
-- Restricted `IFS` — prevents word-splitting surprises with filenames containing spaces
-
-Conventions:
-
-- **Quote every variable expansion** — `"$var"`, `"${arr[@]}"`. Unquoted is a bug.
-- **`[[ ... ]]` over `[ ... ]`** — only POSIX `sh` warrants `[ ... ]`.
-- **`$(...)` over backticks** — backticks don't nest cleanly.
-- **Functions over inline blocks** — anything reused twice goes into `lib/`.
-- **Exit codes are part of the API** — `0` success, `1` generic error, `2` usage error, `64+` task-specific. Document them.
-- **Env-driven, not flag-driven, for CI scripts** — workflows pass values via `env:`. Reserve flags for human-invoked tools.
-- **No `eval`** — ever. If you think you need it, you need a different design.
-- **Use `mktemp` for temp files** and clean them up with `trap '... ' EXIT`.
-- **`printf` over `echo` for anything with formatting** — `echo` semantics differ across shells.
-- **Strict on unset config**: `: "${REQUIRED_VAR:?REQUIRED_VAR must be set}"` at the top of the script.
+Full rules: [`bash-conventions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/bash-conventions.md)
 
 ---
 
 ## GitHub Actions Conventions
 
-### Reusable workflows
+Auto-loaded for `.github/workflows/**`, `.github/actions/**` — see `.claude/rules/github-actions.md` (Copilot: `.github/instructions/github-actions.instructions.md`).
 
-Public reusable workflows are the primary deliverable. Define inputs and outputs explicitly:
-
-```yaml
-on:
-  workflow_call:
-    inputs:
-      runner-labels:
-        description: JSON array of runner labels
-        type: string
-        default: '["ubuntu-latest"]'
-      timeout-minutes:
-        type: number
-        default: 30
-    secrets:
-      TOKEN:
-        required: true
-```
-
-- **One reusable workflow per public entry point.** Don't multiplex unrelated triggers in one file.
-- **Pin every action by full SHA**, not by tag. Renovate/Dependabot promotes the SHA.
-
-  ```yaml
-  - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11  # v4.1.1
-  ```
-
-- **Concurrency control** on every long-running workflow: cancel in-progress runs of the same ref.
-
-  ```yaml
-  concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
-  ```
-
-- **Permissions: least-privilege.** Top of the workflow:
-
-  ```yaml
-  permissions:
-    contents: read
-  ```
-
-  Then escalate per-job only where needed (`pull-requests: write`, `issues: write`, `id-token: write`).
-- **`timeout-minutes:` on every job.** Defaults of 6 hours are not safe defaults.
-- **Output extraction in scripts, not inline bash.** Inline bash in YAML is unlinted, untested, hard to read. One-liners excepted.
-
-### Composite actions
-
-Use composite actions for steps reused across multiple workflows in the same repo. Keep them in `.github/actions/<name>/action.yml`. A composite action without tests does not exist.
-
-### Self-hosted runners
-
-- **Never attach self-hosted runners to public repos.** Pwn-request attack surface. Public repos must use `ubuntu-latest` (or other GitHub-hosted) permanently.
-- Self-hosted labels conventional: `[self-hosted, <site>, <purpose>]` (e.g. `[self-hosted, homelab, claude]`).
-- The runner toolchain contract is defined in `docs/RUNNER-REQUIREMENTS.md` and provisioned by an Ansible role in the homelab repo — not by the workflow repo itself.
+Full rules: [`github-actions.md`](https://github.com/freaxnx01/ai-instructions/blob/main/.ai/rules/ci/github-actions.md)
 
 ---
 

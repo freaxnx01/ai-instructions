@@ -89,6 +89,35 @@ assert_case misplaced 1 '.ai/rules/loose.md' 'not at .ai/rules/'
 # Frontmatter that opens but never closes must fail, not swallow the body.
 assert_case unterminated 1 '.ai/rules/base/open.md' 'unterminated'
 
+# A pointer line in base or an overlay that matches its rule — same globs, same
+# install paths — is the shape the three shipped pointers have.
+assert_case pointer-ok 0
+
+# A rule that gained a glob after its pointer was written: the pointer would
+# keep advertising a narrower scope than the rule actually has.
+assert_case pointer-glob-drift 1 '.ai/base-instructions.md:5' 'pointer globs' '**/*.psm1'
+
+# A pointer naming a rule that no longer exists — renamed or deleted upstream.
+# Sync installs nothing for it, so the section's guidance goes missing.
+assert_case pointer-unknown-rule 1 '.ai/base-instructions.md:5' '.claude/rules/renamed.md'
+
+# Both install paths are part of the pointer's contract; a malformed Copilot
+# path means Copilot never applies the rule.
+assert_case pointer-copilot-path 1 '.ai/base-instructions.md:5' 'Copilot install path'
+
+# A pointer that names a rule but drops the ' — see ' separator: the globs can
+# no longer be located, so the line is rejected rather than parsed loosely.
+assert_case pointer-no-separator 1 '.ai/base-instructions.md:5' 'canonical'
+
+# The one cross-folder allowance: base rules load for every stack, so an overlay
+# may point at a base rule. No shipped overlay does this today.
+assert_case pointer-base-fallback 0
+
+# The hand-maintained Option B renderings under .ai/examples/<stack>/ carry
+# their own copy of every pointer, and are scanned like the overlays — a glob
+# that drifted in only those copies still fails.
+assert_case pointer-example-drift 1 '.ai/examples/ci/CLAUDE.md:5' 'pointer globs' '**/*.psm1'
+
 # A root that does not exist is a usage error, not a validation failure.
 assert_case does-not-exist 2
 

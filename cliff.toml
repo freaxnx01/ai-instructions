@@ -39,7 +39,7 @@ commit_parsers = [
 
   # `ci-overlay` is an alias for the ci overlay; `quality-gates` is .NET content.
   # `ci` means the published overlay, never this repo's own workflows (scope `repo`).
-  { field = "scope", pattern = "^(browser-game|go|flutter|dotnet|dotnet-webapi|dotnet-blazor|dotnet-library|dotnet-fx48-legacy|ci|ci-overlay|quality-gates|shell-scripts|gdscript-godot)$", group = "<!-- 1 -->Stack overlays" },
+  { field = "scope", pattern = "^(browser-game|browser-game-vite|go|flutter|dotnet|dotnet-webapi|dotnet-blazor|dotnet-library|dotnet-fx48-legacy|ci|ci-overlay|quality-gates|shell-scripts|gdscript-godot)$", group = "<!-- 1 -->Stack overlays" },
 
   # Generic scope spanning several overlays at once — cannot be resolved.
   { field = "scope", pattern = "^stacks$", group = "<!-- 2 -->Stack overlays (unspecified)" },
